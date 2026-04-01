@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Grade 4 Explorer</title>
+    <!-- Thư viện hỗ trợ: Tailwind, React, Motion, Confetti, Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #FFFBEB; overflow-x: hidden; }
+        .custom-shadow { box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useRef } = React;
+        const { motion, AnimatePresence } = window.Motion;
+
+        // --- Cấu hình & Dữ liệu câu hỏi ---
+        const CHALLENGE_COUNT = 20;
+        const TEST_COUNT = 10;
+        const TIME_PER_QUESTION = 45;
+
+        const SAMPLE_QUESTIONS = [
+            { id: '1', question: 'Where ____ you from?', options: ['am', 'is', 'are', 'be'], answer: 'are', skill: 'grammar', unit: 'Unit 1' },
+            { id: '2', question: 'I am from _____.', options: ['Vietnam', 'Vietnamese', 'Englandish', 'Americish'], answer: 'Vietnam', skill: 'vocabulary', unit: 'Unit 1' },
+            { id: '3', question: 'What is the date today?', options: ['It is Monday.', 'It is the first of October.', 'It is October.', 'It is 2023.'], answer: 'It is the first of October.', skill: 'grammar', unit: 'Unit 4' },
+            { id: '4', question: 'What ____ you do on Sundays?', options: ['does', 'do', 'doing', 'did'], answer: 'do', skill: 'grammar', unit: 'Unit 3' },
+            { id: '5', question: 'Can you swim?', options: ['Yes, I do.', 'No, I can.', 'Yes, I can.', 'No, I don\'t.'], answer: 'Yes, I can.', skill: 'speaking', unit: 'Unit 5' },
+            { id: '6', question: 'What is your favorite subject?', options: ['I like English.', 'I am ten.', 'I am from Hanoi.', 'Yes, please.'], answer: 'I like English.', skill: 'vocabulary', unit: 'Unit 8' },
+            { id: '7', question: 'When do you have English?', options: ['I have it on Mondays.', 'I like it.', 'It is my favorite.', 'No, I don\'t.'], answer: 'I have it on Mondays.', skill: 'grammar', unit: 'Unit 7' },
+            { id: '8', question: 'Where is your school?', options: ['It is in the village.', 'It is big.', 'I like my school.', 'It is blue.'], answer: 'It is in the village.', skill: 'vocabulary', unit: 'Unit 6' },
+            { id: '9', question: 'What class are you in?', options: ['I am in class 4A.', 'I am nine.', 'I am a student.', 'I like my class.'], answer: 'I am in class 4A.', skill: 'vocabulary', unit: 'Unit 6' },
+            { id: '10', question: 'What is he doing?', options: ['He is reading.', 'He reads.', 'He read.', 'He is read.'], answer: 'He is reading.', skill: 'grammar', unit: 'Unit 11' },
+            { id: '11', question: 'Would you like some milk?', options: ['Yes, please.', 'No, I don\'t.', 'Yes, I can.', 'I like milk.'], answer: 'Yes, please.', skill: 'speaking', unit: 'Unit 13' },
+            { id: '12', question: 'What does your father do?', options: ['He is a doctor.', 'He likes football.', 'He is tall.', 'He is at home.'], answer: 'He is a doctor.', skill: 'vocabulary', unit: 'Unit 12' },
+            { id: '13', question: 'Where does a teacher work?', options: ['In a school.', 'In a hospital.', 'In a factory.', 'In a field.'], answer: 'In a school.', skill: 'vocabulary', unit: 'Unit 12' },
+            { id: '14', question: 'What is your favorite food?', options: ['It is chicken.', 'I like orange juice.', 'I am hungry.', 'Yes, I do.'], answer: 'It is chicken.', skill: 'vocabulary', unit: 'Unit 13' },
+            { id: '15', question: 'What does he look like?', options: ['He is tall and thin.', 'He likes music.', 'He is a student.', 'He is ten.'], answer: 'He is tall and thin.', skill: 'vocabulary', unit: 'Unit 14' },
+            { id: '16', question: 'Who is taller, you or your brother?', options: ['My brother is taller than me.', 'I am tall.', 'He is my brother.', 'Yes, he is.'], answer: 'My brother is taller than me.', skill: 'grammar', unit: 'Unit 14' },
+            { id: '17', question: 'What are you going to do this summer?', options: ['I am going to visit Ha Long Bay.', 'I visit Ha Long Bay.', 'I like summer.', 'It is hot.'], answer: 'I am going to visit Ha Long Bay.', skill: 'grammar', unit: 'Unit 20' },
+            { id: '18', question: 'Where are you going this weekend?', options: ['I am going to the zoo.', 'I go to the zoo.', 'I like the zoo.', 'It is far.'], answer: 'I am going to the zoo.', skill: 'vocabulary', unit: 'Unit 18' },
+            { id: '19', question: 'How much is this T-shirt?', options: ['It is 50,000 dong.', 'It is blue.', 'I like it.', 'It is small.'], answer: 'It is 50,000 dong.', skill: 'vocabulary', unit: 'Unit 17' },
+            { id: '20', question: 'What is your phone number?', options: ['It is 0912 345 678.', 'I am nine.', 'I have a phone.', 'Yes, it is.'], answer: 'It is 0912 345 678.', skill: 'vocabulary', unit: 'Unit 16' }
+        ];
+
+        const AVATARS = [
+            { id: 'cat', icon: 'cat', color: 'bg-orange-100 text-orange-500', label: 'Mèo con' },
+            { id: 'dog', icon: 'dog', color: 'bg-blue-100 text-blue-500', label: 'Cún con' },
+            { id: 'bird', icon: 'bird', color: 'bg-yellow-100 text-yellow-500', label: 'Chim nhỏ' },
+            { id: 'fish', icon: 'fish', color: 'bg-cyan-100 text-cyan-500', label: 'Cá vàng' },
+            { id: 'turtle', icon: 'turtle', color: 'bg-green-100 text-green-500', label: 'Rùa con' },
+            { id: 'squirrel', icon: 'squirrel', color: 'bg-amber-100 text-amber-500', label: 'Sóc nhỏ' },
+        ];
+
+        // --- Thành phần Icon ---
+        const Icon = ({ name, className }) => {
+            useEffect(() => { lucide.createIcons(); }, [name]);
+            return <i data-lucide={name} className={className}></i>;
+        };
+
+        function App() {
+            const [gameState, setGameState] = useState('start');
+            const [gameMode, setGameMode] = useState('challenge');
+            const [userName, setUserName] = useState('');
+            const [selectedAvatar, setSelectedAvatar] = useState(AVATARS[0].id);
+            const [quiz, setQuiz] = useState({
+                questions: [], currentIndex: 0, score: 0, timeLeft: TIME_PER_QUESTION, feedback: null, userAnswers: []
+            });
+
+            const timerRef = useRef(null);
+
+            const startQuiz = (mode) => {
+                setGameMode(mode);
+                const count = mode === 'challenge' ? CHALLENGE_COUNT : TEST_COUNT;
+                const shuffled = [...SAMPLE_QUESTIONS].sort(() => 0.5 - Math.random());
+                const selected = shuffled.slice(0, count);
+                setQuiz({
+                    questions: selected, currentIndex: 0, score: 0, timeLeft: TIME_PER_QUESTION, feedback: null,
+                    userAnswers: new Array(count).fill(null)
+                });
+                setGameState('playing');
+            };
+
+            const nextQuestion = useCallback(() => {
+                const count = gameMode === 'challenge' ? CHALLENGE_COUNT : TEST_COUNT;
+                if (quiz.currentIndex < count - 1) {
+                    setQuiz(prev => ({ ...prev, currentIndex: prev.currentIndex + 1, timeLeft: TIME_PER_QUESTION, feedback: null }));
+                } else {
+                    setGameState('finished');
+                    if (quiz.score > count * 0.7) confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 } });
+                }
+            }, [quiz.currentIndex, gameMode, quiz.score]);
+
+            const handleAnswer = (answer) => {
+                if (quiz.feedback) return;
+                const currentQuestion = quiz.questions[quiz.currentIndex];
+                const isCorrect = answer === currentQuestion.answer;
+                const newUserAnswers = [...quiz.userAnswers];
+                newUserAnswers[quiz.currentIndex] = answer;
+
+                if (gameMode === 'challenge') {
+                    if (isCorrect) confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
+                    setQuiz(prev => ({
+                        ...prev, score: isCorrect ? prev.score + 1 : prev.score, userAnswers: newUserAnswers,
+                        feedback: { isCorrect, message: isCorrect ? 'Đúng rồi, giỏi quá! 🌟' : 'Sai rồi! 😢', correctAnswer: isCorrect ? null : currentQuestion.answer }
+                    }));
+                    setTimeout(nextQuestion, 2500);
+                } else {
+                    setQuiz(prev => ({ ...prev, score: isCorrect ? prev.score + 1 : prev.score, userAnswers: newUserAnswers }));
+                    nextQuestion();
+                }
+            };
+
+            useEffect(() => {
+                if (gameState === 'playing' && !quiz.feedback) {
+                    timerRef.current = setInterval(() => {
+                        setQuiz(prev => {
+                            if (prev.timeLeft <= 1) {
+                                clearInterval(timerRef.current);
+                                if (gameMode === 'challenge') {
+                                    return { ...prev, timeLeft: 0, feedback: { isCorrect: false, message: 'Hết giờ rồi! ⏰', correctAnswer: prev.questions[prev.currentIndex].answer } };
+                                } else {
+                                    setTimeout(nextQuestion, 500);
+                                    return { ...prev, timeLeft: 0 };
+                                }
+                            }
+                            return { ...prev, timeLeft: prev.timeLeft - 1 };
+                        });
+                    }, 1000);
+                }
+                return () => clearInterval(timerRef.current);
+            }, [gameState, quiz.currentIndex, quiz.feedback, gameMode, nextQuestion]);
+
+            const currentCount = gameMode === 'challenge' ? CHALLENGE_COUNT : TEST_COUNT;
+            const avatarData = AVATARS.find(a => a.id === selectedAvatar);
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 flex flex-col items-center justify-center">
+                    <AnimatePresence mode="wait">
+                        {gameState === 'start' && (
+                            <motion.div key="start" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border-4 border-yellow-400">
+                                <div className="bg-yellow-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6"><Icon name="trophy" className="w-12 h-12 text-yellow-500" /></div>
+                                <h1 className="text-3xl font-bold text-yellow-600 mb-4">English Grade 4</h1>
+                                <p className="text-slate-600 mb-8">Chào mừng bé đến với thử thách tiếng Anh! Bé đã sẵn sàng chưa nào?</p>
+                                <button onClick={() => setGameState('setup')} className="w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-xl shadow-lg active:scale-95">Bắt đầu ngay!</button>
+                            </motion.div>
+                        )}
+
+                        {gameState === 'setup' && (
+                            <motion.div key="setup" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border-4 border-blue-400">
+                                <h2 className="text-2xl font-bold text-blue-600 mb-6 text-center">Tạo hồ sơ của bé</h2>
+                                <div className="mb-6">
+                                    <label className="block text-sm font-bold text-slate-500 mb-2 uppercase tracking-wider">Tên của bé:</label>
+                                    <input type="text" value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Nhập tên của bé..." className="w-full p-4 rounded-2xl border-2 border-slate-100 focus:border-blue-400 outline-none text-lg font-medium transition-all" maxLength={20} />
+                                </div>
+                                <div className="mb-8">
+                                    <label className="block text-sm font-bold text-slate-500 mb-4 uppercase tracking-wider">Chọn bạn đồng hành:</label>
+                                    <div className="grid grid-cols-3 gap-4">
+                                        {AVATARS.map((avatar) => (
+                                            <button key={avatar.id} onClick={() => setSelectedAvatar(avatar.id)} className={`flex flex-col items-center p-3 rounded-2xl transition-all border-2 ${selectedAvatar === avatar.id ? 'border-blue-400 bg-blue-50 scale-105 shadow-md' : 'border-transparent bg-slate-50 hover:bg-slate-100'}`}>
+                                                <div className={`p-3 rounded-full mb-2 ${avatar.color}`}><Icon name={avatar.icon} className="w-8 h-8" /></div>
+                                                <span className="text-xs font-bold text-slate-600">{avatar.label}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <button onClick={() => setGameState('menu')} disabled={!userName.trim()} className={`w-full py-4 rounded-2xl font-bold text-xl transition-all shadow-lg flex items-center justify-center gap-2 ${userName.trim() ? 'bg-blue-500 hover:bg-blue-600 text-white active:scale-95' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}>Tiếp tục</button>
+                            </motion.div>
+                        )}
+
+                        {gameState === 'menu' && (
+                            <motion.div key="menu" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border-4 border-purple-400">
+                                <div className="flex items-center gap-4 mb-8">
+                                    <div className={`p-3 rounded-full ${avatarData.color}`}><Icon name={avatarData.icon} className="w-8 h-8" /></div>
+                                    <div><h2 className="text-xl font-bold text-slate-800">Chào {userName}!</h2><p className="text-sm text-slate-500">Hôm nay bé muốn học gì nào?</p></div>
+                                </div>
+                                <div className="space-y-4">
+                                    <button onClick={() => startQuiz('challenge')} className="w-full p-6 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-white text-left shadow-lg hover:scale-[1.02] transition-all">
+                                        <div className="flex justify-between items-start mb-2"><Icon name="zap" className="w-8 h-8 fill-current" /><span className="bg-white/20 px-3 py-1 rounded-full text-xs font-bold uppercase">20 Câu hỏi</span></div>
+                                        <h3 className="text-xl font-bold mb-1">Thử thách 45s</h3><p className="text-sm text-orange-100">Phản hồi ngay, đếm ngược từng câu.</p>
+                                    </button>
+                                    <button onClick={() => startQuiz('test')} className="w-full p-6 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-600 text-white text-left shadow-lg hover:scale-[1.02] transition-all">
+                                        <div className="flex justify-between items-start mb-2"><Icon name="clipboard-list" className="w-8 h-8" /><span className="bg-white/20 px-3 py-1 rounded-full text-xs font-bold uppercase">10 Câu hỏi</span></div>
+                                        <h3 className="text-xl font-bold mb-1">Đề trắc nghiệm</h3><p className="text-sm text-purple-100">Làm hết 10 câu rồi mới xem điểm.</p>
+                                    </button>
+                                </div>
+                            </motion.div>
+                        )}
+
+                        {gameState === 'playing' && (
+                            <motion.div key="playing" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-2xl w-full">
+                                <div className="flex justify-between items-center mb-6 bg-white p-4 rounded-2xl shadow-sm border-2 border-blue-100">
+                                    <div className="flex items-center gap-3"><div className={`p-2 rounded-full ${avatarData.color}`}><Icon name={avatarData.icon} className="w-6 h-6" /></div><div><p className="font-bold text-slate-700">{userName}</p></div></div>
+                                    <div className="flex items-center gap-6">
+                                        <div className="flex items-center gap-2"><Icon name="timer" className={`w-6 h-6 ${quiz.timeLeft < 10 ? 'text-red-500 animate-pulse' : 'text-blue-500'}`} /><span className={`text-2xl font-mono font-bold ${quiz.timeLeft < 10 ? 'text-red-500' : 'text-slate-700'}`}>{quiz.timeLeft}s</span></div>
+                                        <div className="text-right"><p className="text-lg font-bold text-blue-600">{quiz.currentIndex + 1}/{currentCount}</p></div>
+                                    </div>
+                                </div>
+                                <div className="w-full bg-slate-200 h-3 rounded-full mb-8 overflow-hidden"><motion.div className={`h-full ${gameMode === 'challenge' ? 'bg-orange-400' : 'bg-purple-400'}`} initial={{ width: 0 }} animate={{ width: `${((quiz.currentIndex + 1) / currentCount) * 100}%` }} /></div>
+                                <motion.div key={quiz.currentIndex} initial={{ x: 50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="bg-white rounded-3xl shadow-xl p-8 border-b-8 border-blue-200">
+                                    <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-8 leading-tight">{quiz.questions[quiz.currentIndex].question}</h2>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {quiz.questions[quiz.currentIndex].options.map((option, idx) => (
+                                            <button key={idx} disabled={!!quiz.feedback} onClick={() => handleAnswer(option)} className={`p-5 rounded-2xl text-left text-lg font-medium transition-all border-2 ${quiz.feedback ? option === quiz.questions[quiz.currentIndex].answer ? 'bg-green-50 border-green-500 text-green-700' : 'bg-slate-50 border-slate-200 text-slate-400' : 'bg-white border-slate-100 hover:border-blue-400 hover:bg-blue-50 text-slate-700 shadow-sm'}`}><span className="inline-block w-8 h-8 rounded-full bg-slate-100 text-slate-500 text-center leading-8 mr-3 text-sm font-bold">{String.fromCharCode(65 + idx)}</span>{option}</button>
+                                        ))}
+                                    </div>
+                                </motion.div>
+                                <AnimatePresence>{gameMode === 'challenge' && quiz.feedback && (<motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className={`mt-6 p-6 rounded-2xl flex items-center gap-4 border-2 shadow-lg ${quiz.feedback.isCorrect ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>{quiz.feedback.isCorrect ? <Icon name="check-circle-2" className="w-10 h-10 text-green-500" /> : <Icon name="x-circle" className="w-10 h-10 text-red-500" />}<div><p className="text-xl font-bold">{quiz.feedback.message}</p>{!quiz.feedback.isCorrect && <p className="mt-1">Đáp án đúng: <span className="font-bold underline">{quiz.feedback.correctAnswer}</span></p>}</div></motion.div>)}</AnimatePresence>
+                            </motion.div>
+                        )}
+
+                        {gameState === 'finished' && (
+                            <motion.div key="finished" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-10 text-center border-4 border-green-400">
+                                <div className="bg-green-100 w-32 h-32 rounded-full flex items-center justify-center mx-auto mb-6"><Icon name={avatarData.icon} className="w-16 h-16 text-green-500" /></div>
+                                <h2 className="text-3xl font-bold text-slate-800 mb-2">{quiz.score > currentCount * 0.8 ? 'Tuyệt vời!' : 'Khá lắm!'}</h2>
+                                <p className="text-slate-500 mb-8">Chúc mừng {userName} đã hoàn thành bài tập!</p>
+                                <div className="bg-slate-50 rounded-2xl p-6 mb-8 grid grid-cols-2 gap-4"><div className="text-center"><p className="text-xs text-slate-400 uppercase font-bold">Đúng</p><p className="text-3xl font-bold text-green-600">{quiz.score}</p></div><div className="text-center"><p className="text-xs text-slate-400 uppercase font-bold">Sai</p><p className="text-3xl font-bold text-red-500">{currentCount - quiz.score}</p></div></div>
+                                <button onClick={() => setGameState('menu')} className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl transition-all shadow-lg">Làm lại</button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
